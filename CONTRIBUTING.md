@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in improving this rover simulation! 🚀
+Thanks for your interest in improving this rover simulation.
 
 ## How to contribute
 1. **Fork** this repository and clone your fork.
