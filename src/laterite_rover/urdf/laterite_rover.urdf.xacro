@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<!-- LATERITE ROVER: main entry point = body + arm + Gazebo/ros2_control -->
+<robot name="laterite_rover" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find laterite_rover)/urdf/laterite_rover_body.xacro"/>
+  <xacro:include filename="$(find laterite_rover)/urdf/laterite_rover_arm.xacro"/>
+  <xacro:include filename="$(find laterite_rover)/urdf/laterite_rover_gz.xacro"/>
+</robot>

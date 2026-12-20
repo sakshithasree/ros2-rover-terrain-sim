@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<sdf version="1.10"><model name="table"><static>true</static><link name="link">
+  <collision name="top"><pose>0 0 0.185 0 0 0</pose><geometry><box><size>0.34 0.34 0.03</size></box></geometry></collision>
+  <collision name="base"><pose>0 0 -0.015 0 0 0</pose><geometry><box><size>0.26 0.26 0.37</size></box></geometry></collision>
+  <visual name="top"><pose>0 0 0.185 0 0 0</pose><geometry><box><size>0.34 0.34 0.03</size></box></geometry>
+    <material><ambient>0.55 0.38 0.22 1</ambient><diffuse>0.55 0.38 0.22 1</diffuse></material></visual>
+  <visual name="base"><pose>0 0 -0.015 0 0 0</pose><geometry><box><size>0.26 0.26 0.37</size></box></geometry>
+    <material><ambient>0.25 0.26 0.28 1</ambient><diffuse>0.25 0.26 0.28 1</diffuse></material></visual>
+</link></model></sdf>

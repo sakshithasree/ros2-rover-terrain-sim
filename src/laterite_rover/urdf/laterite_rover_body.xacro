@@ -1,0 +1,329 @@
+<?xml version="1.0"?>
+<!-- LATERITE ROVER (rocker-bogie, 6WD, differential bar) - generated from CF_circular_tube_v2.stl
+     Units: metres / kg / rad. Frame: X forward, Y left, Z up (REP-103).
+     Masses are PLACEHOLDERS - replace with values from Fusion (Inspect > Properties). Inertia tensors
+     are computed from the mesh shape and scaled to those masses. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <material name="carbon"><color rgba="0.02 0.02 0.02 1"/></material>  <!-- dark black chassis + arm -->
+  <material name="alu"><color rgba="0.75 0.75 0.78 1"/></material>
+  <material name="tyre"><color rgba="0.45 0.02 0.02 1"/></material>  <!-- dark red wheels -->
+  <material name="accent"><color rgba="0.85 0.35 0.10 1"/></material>
+
+  <link name="base_footprint"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.4427" rpy="0 0 0"/>
+  </joint>
+
+  <!-- base_link = chassis box only (the arm is in laterite_rover_arm.xacro).
+       12 kg chassis + 3 kg arm = the original 15 kg. -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.0003 0.0000 -0.0322" rpy="0 0 0"/>
+      <mass value="12.0"/>
+      <inertia ixx="0.32799" ixy="0.0" ixz="0.0" iyy="0.44003" iyz="0.0" izz="0.62006"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_base_link.stl"/></geometry>
+      <material name="carbon"/>
+    </visual>
+    <collision>
+      <origin xyz="0.0003 0.0000 -0.0322" rpy="0 0 0"/>
+      <geometry><box size="0.605 0.504 0.272"/></geometry>
+    </collision>
+  </link>
+
+  <link name="diff_bar">
+    <inertial>
+      <origin xyz="0.0010 0.0000 -0.0012" rpy="0 0 0"/>
+      <mass value="0.4"/>
+      <inertia ixx="0.01419" ixy="0.00003" ixz="-0.00000" iyy="0.00011" iyz="0.00000" izz="0.01419"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_diff_bar.stl"/></geometry>
+      <material name="accent"/>
+    </visual>
+  </link>
+  <!-- differential bar yaws about Z; ratio = lever height (0.110 m) / bar half-length (0.284 m) -->
+  <joint name="diff_bar_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="diff_bar"/>
+    <origin xyz="-0.1150 0.0000 0.1100" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.25" upper="0.25" effort="50.0" velocity="2.0"/>
+    <mimic joint="rocker_right_joint" multiplier="0.387" offset="0.0"/>
+  </joint>
+
+  <link name="rocker_right">
+    <inertial>
+      <origin xyz="-0.1896 0.0023 -0.1468" rpy="0 0 0"/>
+      <mass value="1.2"/>
+      <inertia ixx="0.01844" ixy="0.00072" ixz="-0.03191" iyy="0.10749" iyz="0.00027" izz="0.08993"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_rocker_right.stl"/></geometry>
+      <material name="alu"/>
+    </visual>
+    <collision>
+      <origin xyz="0.1246 0.0000 -0.0729" rpy="0 2.1001 0"/>
+      <geometry><cylinder radius="0.016" length="0.2886"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.2507 0.0000 -0.1431" rpy="0 -2.0893 0"/>
+      <geometry><cylinder radius="0.016" length="0.5774"/></geometry>
+    </collision>
+  </link>
+  <joint name="rocker_right_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="rocker_right"/>
+    <origin xyz="0.0000 -0.2955 0.0000" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.50" upper="0.50" effort="100.0" velocity="2.0"/>
+    <dynamics damping="0.5" friction="0.1"/>
+  </joint>
+
+  <link name="bogie_right">
+    <inertial>
+      <origin xyz="0.0001 0.0043 -0.1032" rpy="0 0 0"/>
+      <mass value="0.9"/>
+      <inertia ixx="0.00335" ixy="-0.00000" ixz="-0.00003" iyy="0.04003" iyz="0.00014" izz="0.03757"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_bogie_right.stl"/></geometry>
+      <material name="alu"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.1249 0.0000 -0.0723" rpy="0 -2.0955 0"/>
+      <geometry><cylinder radius="0.016" length="0.2887"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.1251 0.0000 -0.0721" rpy="0 2.0934 0"/>
+      <geometry><cylinder radius="0.016" length="0.2887"/></geometry>
+    </collision>
+  </link>
+  <joint name="bogie_right_joint" type="revolute">
+    <parent link="rocker_right"/>
+    <child link="bogie_right"/>
+    <origin xyz="0.2491 -0.0006 -0.1457" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.60" upper="0.60" effort="100.0" velocity="2.0"/>
+    <dynamics damping="0.5" friction="0.1"/>
+  </joint>
+
+  <link name="wheel_rear_right">
+    <inertial>
+      <origin xyz="0.0000 -0.0010 0.0000" rpy="0 0 0"/>
+      <mass value="1.1"/>
+      <inertia ixx="0.00786" ixy="0.00000" ixz="-0.00000" iyy="0.01164" iyz="0.00000" izz="0.00786"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_wheel_rear_right.stl"/></geometry>
+      <material name="tyre"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.1513" length="0.15"/></geometry>
+    </collision>
+  </link>
+  <joint name="wheel_rear_right_joint" type="continuous">
+    <parent link="rocker_right"/>
+    <child link="wheel_rear_right"/>
+    <origin xyz="-0.5015 -0.1095 -0.2861" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="40.0" velocity="30.0"/>
+    <dynamics damping="0.05" friction="0.05"/>
+  </joint>
+
+  <link name="wheel_mid_right">
+    <inertial>
+      <origin xyz="0.0000 -0.0010 0.0000" rpy="0 0 0"/>
+      <mass value="1.1"/>
+      <inertia ixx="0.00786" ixy="0.00000" ixz="-0.00000" iyy="0.01164" iyz="0.00000" izz="0.00786"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_wheel_mid_right.stl"/></geometry>
+      <material name="tyre"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.1513" length="0.15"/></geometry>
+    </collision>
+  </link>
+  <joint name="wheel_mid_right_joint" type="continuous">
+    <parent link="bogie_right"/>
+    <child link="wheel_mid_right"/>
+    <origin xyz="-0.2498 -0.1089 -0.1446" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="40.0" velocity="30.0"/>
+    <dynamics damping="0.05" friction="0.05"/>
+  </joint>
+
+  <link name="wheel_front_right">
+    <inertial>
+      <origin xyz="0.0000 -0.0010 0.0000" rpy="0 0 0"/>
+      <mass value="1.1"/>
+      <inertia ixx="0.00786" ixy="0.00000" ixz="0.00000" iyy="0.01164" iyz="-0.00000" izz="0.00786"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_wheel_front_right.stl"/></geometry>
+      <material name="tyre"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.1513" length="0.15"/></geometry>
+    </collision>
+  </link>
+  <joint name="wheel_front_right_joint" type="continuous">
+    <parent link="bogie_right"/>
+    <child link="wheel_front_right"/>
+    <origin xyz="0.2502 -0.1089 -0.1441" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="40.0" velocity="30.0"/>
+    <dynamics damping="0.05" friction="0.05"/>
+  </joint>
+
+  <link name="rocker_left">
+    <inertial>
+      <origin xyz="-0.1881 -0.0015 -0.1488" rpy="0 0 0"/>
+      <mass value="1.2"/>
+      <inertia ixx="0.01911" ixy="-0.00043" ixz="-0.03265" iyy="0.10749" iyz="-0.00015" izz="0.08924"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_rocker_left.stl"/></geometry>
+      <material name="alu"/>
+    </visual>
+    <collision>
+      <origin xyz="0.1253 0.0000 -0.0716" rpy="0 2.0896 0"/>
+      <geometry><cylinder radius="0.016" length="0.2886"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.2492 0.0000 -0.1457" rpy="0 -2.0999 0"/>
+      <geometry><cylinder radius="0.016" length="0.5774"/></geometry>
+    </collision>
+  </link>
+  <!-- differential: left rocker turns opposite to the right rocker -->
+  <joint name="rocker_left_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="rocker_left"/>
+    <origin xyz="0.0000 0.2955 0.0000" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.50" upper="0.50" effort="100.0" velocity="2.0"/>
+    <dynamics damping="0.5" friction="0.1"/>
+    <mimic joint="rocker_right_joint" multiplier="-1.0" offset="0.0"/>
+  </joint>
+
+  <link name="bogie_left">
+    <inertial>
+      <origin xyz="-0.0011 -0.0015 -0.1016" rpy="0 0 0"/>
+      <mass value="0.9"/>
+      <inertia ixx="0.00330" ixy="0.00049" ixz="-0.00010" iyy="0.03908" iyz="-0.00006" izz="0.03666"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_bogie_left.stl"/></geometry>
+      <material name="alu"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.1245 0.0000 -0.0716" rpy="0 -2.0924 0"/>
+      <geometry><cylinder radius="0.016" length="0.2872"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.1228 0.0000 -0.0711" rpy="0 2.0953 0"/>
+      <geometry><cylinder radius="0.016" length="0.2837"/></geometry>
+    </collision>
+  </link>
+  <joint name="bogie_left_joint" type="revolute">
+    <parent link="rocker_left"/>
+    <child link="bogie_left"/>
+    <origin xyz="0.2507 0.0006 -0.1431" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.60" upper="0.60" effort="100.0" velocity="2.0"/>
+    <dynamics damping="0.5" friction="0.1"/>
+  </joint>
+
+  <link name="wheel_rear_left">
+    <inertial>
+      <origin xyz="0.0000 0.0010 0.0000" rpy="0 0 0"/>
+      <mass value="1.1"/>
+      <inertia ixx="0.00786" ixy="-0.00000" ixz="-0.00000" iyy="0.01164" iyz="-0.00000" izz="0.00786"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_wheel_rear_left.stl"/></geometry>
+      <material name="tyre"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.1513" length="0.15"/></geometry>
+    </collision>
+  </link>
+  <joint name="wheel_rear_left_joint" type="continuous">
+    <parent link="rocker_left"/>
+    <child link="wheel_rear_left"/>
+    <origin xyz="-0.4984 0.1133 -0.2914" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="40.0" velocity="30.0"/>
+    <dynamics damping="0.05" friction="0.05"/>
+  </joint>
+
+  <link name="wheel_mid_left">
+    <inertial>
+      <origin xyz="0.0000 0.0010 0.0000" rpy="0 0 0"/>
+      <mass value="1.1"/>
+      <inertia ixx="0.00786" ixy="-0.00000" ixz="-0.00000" iyy="0.01164" iyz="-0.00000" izz="0.00786"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_wheel_mid_left.stl"/></geometry>
+      <material name="tyre"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.1513" length="0.15"/></geometry>
+    </collision>
+  </link>
+  <joint name="wheel_mid_left_joint" type="continuous">
+    <parent link="bogie_left"/>
+    <child link="wheel_mid_left"/>
+    <origin xyz="-0.2490 0.1182 -0.1431" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="40.0" velocity="30.0"/>
+    <dynamics damping="0.05" friction="0.05"/>
+  </joint>
+
+  <link name="wheel_front_left">
+    <inertial>
+      <origin xyz="0.0000 0.0010 0.0000" rpy="0 0 0"/>
+      <mass value="1.1"/>
+      <inertia ixx="0.00786" ixy="-0.00000" ixz="0.00000" iyy="0.01164" iyz="0.00000" izz="0.00786"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://laterite_rover/meshes/lr_wheel_front_left.stl"/></geometry>
+      <material name="tyre"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.1513" length="0.15"/></geometry>
+    </collision>
+  </link>
+  <joint name="wheel_front_left_joint" type="continuous">
+    <parent link="bogie_left"/>
+    <child link="wheel_front_left"/>
+    <origin xyz="0.2456 0.1095 -0.1421" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit effort="40.0" velocity="30.0"/>
+    <dynamics damping="0.05" friction="0.05"/>
+  </joint>
+
+</robot>

@@ -1,0 +1,181 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===================== Wheel contact / friction =====================
+       SKID-STEER FIX. The rover is longer (~1.0 m wheelbase) than wide (0.815 m track),
+       so with equal grip in every direction the corner wheels can't be dragged sideways
+       and a spin turn stalls. Real tyres slide sideways far more easily than they slip
+       forwards, so friction is ANISOTROPIC:
+         fdir1 = wheel axle direction (collision frame Z = link Y)
+         mu1   = grip ALONG the axle (sideways scrub) -> low  0.35
+         mu2   = grip in rolling direction (traction) -> high 1.0
+       Turns too slowly -> lower mu1 (0.25).  Slides sideways on slopes -> raise mu1 (0.45). -->
+  <xacro:property name="wheel_mu_lateral" value="0.35"/>
+  <xacro:property name="wheel_mu_rolling" value="1.0"/>
+
+  <xacro:macro name="wheel_friction" params="name">
+    <gazebo reference="wheel_${name}">
+      <!-- dark red wheel colour in Gazebo -->
+      <visual>
+        <material>
+          <ambient>0.45 0.02 0.02 1</ambient>
+          <diffuse>0.45 0.02 0.02 1</diffuse>
+          <specular>0.2 0.2 0.2 1</specular>
+        </material>
+      </visual>
+      <mu1>${wheel_mu_lateral}</mu1>
+      <mu2>${wheel_mu_rolling}</mu2>
+      <fdir1>0 0 1</fdir1>
+      <kp>1000000.0</kp>
+      <kd>100.0</kd>
+      <minDepth>0.001</minDepth>
+      <maxVel>1.0</maxVel>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- dark black arm (every arm link) -->
+  <xacro:macro name="arm_black" params="link">
+    <gazebo reference="${link}">
+      <visual>
+        <material>
+          <ambient>0.02 0.02 0.02 1</ambient>
+          <diffuse>0.02 0.02 0.02 1</diffuse>
+          <specular>0.25 0.25 0.25 1</specular>
+        </material>
+      </visual>
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+    </gazebo>
+  </xacro:macro>
+  <xacro:arm_black link="arm_link"/>
+  <xacro:arm_black link="arm_upper_link"/>
+  <xacro:arm_black link="arm_forearm_link"/>
+  <xacro:arm_black link="arm_wrist_link"/>
+  <xacro:arm_black link="arm_finger_left_link"/>
+  <xacro:arm_black link="arm_finger_right_link"/>
+
+  <!-- dark black chassis -->
+  <gazebo reference="base_link">
+    <visual>
+      <material>
+        <ambient>0.02 0.02 0.02 1</ambient>
+        <diffuse>0.02 0.02 0.02 1</diffuse>
+        <specular>0.08 0.08 0.08 1</specular>
+      </material>
+    </visual>
+  </gazebo>
+
+  <xacro:wheel_friction name="rear_left"/>
+  <xacro:wheel_friction name="mid_left"/>
+  <xacro:wheel_friction name="front_left"/>
+  <xacro:wheel_friction name="rear_right"/>
+  <xacro:wheel_friction name="mid_right"/>
+  <xacro:wheel_friction name="front_right"/>
+
+  <!-- ===================== WHEEL DUST =====================
+       One dust emitter along each side's wheel line (rear, mid and front wheel), just above the
+       ground. Fixed to the rocker so it does not spin with the wheels. Starts OFF.
+       laterite_dust.py turns it on/up from wheel speed and skidding:
+         gz topic: /model/laterite_rover/link/rocker_<side>/particle_emitter/dust_<side>/cmd
+       Particles fly along the emitter's +X, pitched -1.95 rad = up and a little backwards. -->
+  <xacro:macro name="wheel_dust" params="side y">
+    <gazebo reference="rocker_${side}">
+      <particle_emitter name="dust_${side}" type="box">
+        <emitting>false</emitting>
+        <pose>0.0 ${y} -0.40 0 -1.95 0</pose>
+        <size>1.15 0.20 0.05</size>
+        <particle_size>0.08 0.08 0.08</particle_size>
+        <lifetime>1.6</lifetime>
+        <rate>0</rate>
+        <min_velocity>0.15</min_velocity>
+        <max_velocity>0.70</max_velocity>
+        <scale_rate>0.7</scale_rate>
+        <color_range_image>package://laterite_rover/meshes/lr_dust_colors.png</color_range_image>
+        <material>
+          <diffuse>1 1 1</diffuse>
+          <specular>0 0 0</specular>
+          <pbr><metal><albedo_map>package://laterite_rover/meshes/lr_dust.png</albedo_map></metal></pbr>
+        </material>
+      </particle_emitter>
+    </gazebo>
+  </xacro:macro>
+  <!-- wheel line is ~0.11 m outboard of each rocker pivot; ground is 0.443 m below it -->
+
+  <!-- ===================== IMU =====================
+       True heading: wheel odometry over-reports yaw on a skid-steer rover,
+       so laterite_drive.py uses this for "left 90" and "uturn". -->
+  <gazebo reference="base_link">
+    <sensor name="laterite_imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+      <visualize>false</visualize>
+      <topic>laterite_imu</topic>
+      <gz_frame_id>base_link</gz_frame_id>
+    </sensor>
+  </gazebo>
+
+  <!-- ===================== ros2_control ===================== -->
+  <xacro:macro name="drive_wheel" params="name">
+    <joint name="wheel_${name}_joint">
+      <command_interface name="velocity">
+        <param name="min">-30.0</param>
+        <param name="max">30.0</param>
+      </command_interface>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="passive_joint" params="name">
+    <joint name="${name}">
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="arm_joint" params="name start">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position">
+        <param name="initial_value">${start}</param>
+      </state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <ros2_control name="LateriteRoverGazebo" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+
+    <!-- 6 driven wheels -->
+    <xacro:drive_wheel name="rear_left"/>
+    <xacro:drive_wheel name="mid_left"/>
+    <xacro:drive_wheel name="front_left"/>
+    <xacro:drive_wheel name="rear_right"/>
+    <xacro:drive_wheel name="mid_right"/>
+    <xacro:drive_wheel name="front_right"/>
+
+    <!-- passive suspension (read only, shows up in /joint_states) -->
+    <xacro:passive_joint name="rocker_right_joint"/>
+    <xacro:passive_joint name="bogie_right_joint"/>
+    <xacro:passive_joint name="bogie_left_joint"/>
+    <!-- differential: <mimic> in the URDF, no command interface -->
+    <xacro:passive_joint name="rocker_left_joint"/>
+    <xacro:passive_joint name="diff_bar_joint"/>
+
+    <!-- ARM: position-controlled. initial_value = STOW pose (folded over the chassis) -->
+    <xacro:arm_joint name="arm_shoulder_joint"     start="-0.85"/>
+    <xacro:arm_joint name="arm_elbow_joint"        start="1.43"/>
+    <xacro:arm_joint name="arm_wrist_joint"        start="0.0"/>
+    <xacro:arm_joint name="arm_finger_left_joint"  start="0.0"/>
+    <xacro:arm_joint name="arm_finger_right_joint" start="0.0"/>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find laterite_rover)/config/laterite_drive_controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>

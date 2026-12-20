@@ -1,0 +1,83 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+    use_sim_time: true
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    laterite_drive_controller:
+      type: diff_drive_controller/DiffDriveController
+
+    laterite_arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    laterite_gripper_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+laterite_drive_controller:
+  ros__parameters:
+    # skid-steer: all 3 wheels on a side get the same speed
+    left_wheel_names:  ["wheel_rear_left_joint",  "wheel_mid_left_joint",  "wheel_front_left_joint"]
+    right_wheel_names: ["wheel_rear_right_joint", "wheel_mid_right_joint", "wheel_front_right_joint"]
+
+    wheel_separation: 0.815        # track width (m), measured from CAD
+    wheel_radius: 0.1513           # m, measured from CAD
+    # skid-steer: wheels scrub while turning, so the rover yaws slower than ideal
+    # kinematics predict. 1.6 makes the wheels spin faster for a given turn rate and
+    # keeps odometry yaw closer to reality. Tune 1.3-2.0 if needed.
+    wheel_separation_multiplier: 1.6
+    left_wheel_radius_multiplier: 1.0
+    right_wheel_radius_multiplier: 1.0
+
+    publish_rate: 50.0
+    odom_frame_id: odom
+    base_frame_id: base_footprint
+    pose_covariance_diagonal:  [0.001, 0.001, 1000000.0, 1000000.0, 1000000.0, 0.03]
+    twist_covariance_diagonal: [0.001, 0.001, 1000000.0, 1000000.0, 1000000.0, 0.03]
+    enable_odom_tf: true
+    open_loop: false
+    position_feedback: true
+    cmd_vel_timeout: 0.5
+
+    linear.x.has_velocity_limits: true
+    # top speed 2.0 m/s (wheels 13.2 rad/s, joint limit 20 rad/s). laterite_drive.py gears: 0.3 .. 2.0 m/s
+    linear.x.max_velocity: 3.0
+    linear.x.min_velocity: -3.0
+    linear.x.has_acceleration_limits: true
+    linear.x.max_acceleration: 2.5
+    linear.x.min_acceleration: -3.0
+
+    angular.z.has_velocity_limits: true
+    angular.z.max_velocity: 3.0
+    angular.z.min_velocity: -3.0
+    angular.z.has_acceleration_limits: true
+    angular.z.max_acceleration: 4.0
+    angular.z.min_acceleration: -4.0
+
+# ===================== ARM =====================
+# trajectory_msgs/JointTrajectory on /laterite_arm_controller/joint_trajectory
+# (laterite_drive.py does this for you: "arm stow", "shoulder 30", ...)
+laterite_arm_controller:
+  ros__parameters:
+    joints: [arm_shoulder_joint, arm_elbow_joint, arm_wrist_joint]
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    allow_partial_joints_goal: true        # can move just one joint
+    state_publish_rate: 50.0
+    action_monitor_rate: 20.0
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      goal_time: 0.0
+
+# Gripper: both fingers, 0.0 = closed, 0.035 = fully open (metres per finger)
+laterite_gripper_controller:
+  ros__parameters:
+    joints: [arm_finger_left_joint, arm_finger_right_joint]
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+    allow_partial_joints_goal: true
+    state_publish_rate: 50.0
+    constraints:
+      stopped_velocity_tolerance: 0.05
+      goal_time: 0.0
