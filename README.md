@@ -2,7 +2,7 @@
 
 # ROS 2 Rover Terrain Simulation
 
-**A six-wheel skid-steer rover with a 3-DOF robotic arm and two-finger gripper, simulated on rough laterite terrain with dynamic obstacles.**
+**A six-wheel skid-steer rover with a 5-DOF robotic arm and two-finger gripper, simulated on rough laterite terrain with dynamic obstacles.**
 **Built from scratch with ROS 2 Jazzy, Gazebo Harmonic and ros2_control.**
 
 [![ROS 2 Jazzy](https://img.shields.io/badge/ROS%202-Jazzy-22314E?logo=ros&logoColor=white)](https://docs.ros.org/en/jazzy/)
